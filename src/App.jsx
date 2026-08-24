@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Login from './components/Login';
 import Register from './components/Register';
 import DashboardLayout from './layouts/DashboardLayouts';
+import ProfileView from './views/ProfileView';
 import DashboardView from './views/DashboardViews';
 import TransactionsView from './views/TransactionsViews';
 
@@ -38,6 +39,7 @@ export default function App() {
     >
       {activeView === 'dashboard' && <DashboardView />}
       {activeView === 'transactions' && <TransactionsView />}
+      {activeView === 'profile' && <ProfileView />}
     </DashboardLayout>
   );
 }

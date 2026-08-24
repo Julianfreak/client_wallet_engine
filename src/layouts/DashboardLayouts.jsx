@@ -24,6 +24,15 @@ export default function DashboardLayout({ children, activeView, setActiveView, o
             >
               Movimientos
             </button>
+            {/* NUEVO BOTÓN DE PERFIL / AJUSTES */}
+            <button
+              onClick={() => setActiveView('profile')}
+              className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                activeView === 'profile' ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700'
+              }`}
+            >
+              Mi Perfil
+            </button>
           </nav>
         </div>
 

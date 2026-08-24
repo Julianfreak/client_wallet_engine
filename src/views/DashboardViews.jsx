@@ -10,16 +10,24 @@ export default function DashboardView() {
   useEffect(() => {
     async function loadData() {
       try {
-        // Simulamos o cargamos los datos reales desde la API
-        const dashboardData = await getDashboardData().catch(() => ({ balance: 0.00 }));
-        const historyData = await getTransactions().catch(() => []);
+        // Obtenemos los datos del dashboard (que ya traen 'accounts' y 'transactions')
+        const dashboardData = await getDashboardData();
 
-        setBalance(dashboardData.balance || 0.00);
-        setTransactions(Array.isArray(historyData) ? historyData : []);
+        // 1. Extraemos la primera cuenta del arreglo para sacar su Balance real
+        const primaryAccount = dashboardData.accounts && dashboardData.accounts.length > 0 
+          ? dashboardData.accounts[0] 
+          : null;
+
+        const currentBalance = primaryAccount ? primaryAccount.Balance : 0.00;
+
+        // 2. Actualizamos los estados
+        setBalance(currentBalance);
+        setTransactions(Array.isArray(dashboardData.transactions) ? dashboardData.transactions : []);
       } catch (err) {
+        console.error("Error:", err);
         setError('Error al sincronizar los datos de la cuenta.');
       } finally {
-        setLoading(false);
+        setLoading(false); // Esto quita el estado de "Cargando..."
       }
     }
 

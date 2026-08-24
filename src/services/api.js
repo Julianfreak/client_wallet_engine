@@ -84,3 +84,47 @@ export async function getTransactions() {
 
   return await response.json();
 }
+
+// Obtener datos del perfil y saldo de cuenta
+export async function getProfile() {
+  const response = await fetch(`${API_URL}/profile`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+
+  if (!response.ok) {
+    throw new Error('No se pudo cargar la información del perfil');
+  }
+
+  return await response.json();
+}
+
+// Actualizar datos del usuario (Ej: Correo)
+export async function updateProfile(userData) {
+  const response = await fetch(`${API_URL}/profile`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(userData),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Error al actualizar el perfil');
+  }
+
+  return await response.json();
+}
+
+// Eliminar la cuenta de usuario permanentemente
+export async function deleteProfile() {
+  const response = await fetch(`${API_URL}/profile`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+
+  if (!response.ok) {
+    throw new Error('No se pudo eliminar la cuenta');
+  }
+
+  return await response.json();
+}
