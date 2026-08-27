@@ -1,14 +1,25 @@
 // Configuración base para la comunicación con la API de Go (wallet-engine)
 const API_URL = 'http://localhost:8082';
 
-export async function loginUser() {
-  const response = await fetch('http://localhost:8082/login', {
+export async function loginUser(credentials) {
+  const response = await fetch(`${API_URL}/login`, {
     method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(credentials),
   });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Credenciales inválidas');
+  }
+
   const data = await response.json();
   if (data.token) {
     localStorage.setItem('jwt_token', data.token);
   }
+  return data;
 }
 
 // Función auxiliar para obtener el header con el token
@@ -39,7 +50,7 @@ export const registerUser = async (userData) => {
 
 // Función para registrar una nueva transacción
 export async function createTransaction(transactionData) {
-  const response = await fetch('http://localhost:8082/transactions', {
+  const response = await fetch(`${API_URL}/transactions`, {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify({
@@ -59,7 +70,7 @@ export async function createTransaction(transactionData) {
 }
 // Obtener el saldo y datos generales del dashboard
 export async function getDashboardData() {
-  const response = await fetch('http://localhost:8082/dashboard', {
+  const response = await fetch(`${API_URL}/dashboard`, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -73,7 +84,7 @@ export async function getDashboardData() {
 
 // Obtener el historial de movimientos
 export async function getTransactions() {
-  const response = await fetch('http://localhost:8082/transactions', {
+  const response = await fetch(`${API_URL}/transactions`, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
