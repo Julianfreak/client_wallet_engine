@@ -54,7 +54,7 @@ export async function createTransaction(transactionData) {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify({
-      from_account_id: transactionData.fromAccountId || "A1",
+      from_account_id: transactionData.fromAccountId,
       to_account_id: transactionData.toAccountId || "A2",
       amount: Number(transactionData.amount)
     }),
