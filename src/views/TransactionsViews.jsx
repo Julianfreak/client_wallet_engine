@@ -1,30 +1,39 @@
 import { useState, useEffect } from 'react';
-import { createTransaction, getTransactions } from '../services/api';
+import { createTransaction, getTransactions, getDashboardData, getAvailableAccounts } from '../services/api';
 
 export default function TransactionsView() {
   const [formData, setFormData] = useState({
-    fromAccountId: 'A1',
-    toAccountId: 'A2',
+    fromAccountId: '',
+    toAccountId: '',
     amount: ''
   });
   
   const [transactions, setTransactions] = useState([]);
+  const [destAccounts, setDestAccounts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
-  // Función para consultar el historial de transacciones al backend
-  const fetchTransactionsHistory = async () => {
+  const loadInitialData = async () => {
     try {
-      const data = await getTransactions();
-      setTransactions(data || []);
+      const dashboard = await getDashboardData();
+      if (dashboard && dashboard.accounts && dashboard.accounts.length > 0) {
+        setFormData(prev => ({ ...prev, fromAccountId: dashboard.accounts[0].id }));
+      }
+
+      const [txs, accounts] = await Promise.all([
+        getTransactions(),
+        getAvailableAccounts()
+      ]);
+
+      setTransactions(txs || []);
+      setDestAccounts(accounts || []);
     } catch (err) {
-      console.error("Error al cargar historial:", err.message);
+      console.error("Error al cargar datos iniciales:", err.message);
     }
   };
 
-  // Cargar el historial al montar el componente en el navegador
   useEffect(() => {
-    fetchTransactionsHistory();
+    loadInitialData();
   }, []);
 
   const handleChange = (e) => {
@@ -45,10 +54,10 @@ export default function TransactionsView() {
       });
 
       setFeedback({ type: 'success', message: '¡Transferencia procesada con éxito!' });
-      setFormData(prev => ({ ...prev, amount: '' }));
+      setFormData(prev => ({ ...prev, amount: '', toAccountId: '' }));
       
-      // Refrescamos la tabla del historial automáticamente
-      await fetchTransactionsHistory();
+      const data = await getTransactions();
+      setTransactions(data || []);
     } catch (err) {
       setFeedback({ type: 'error', message: err.message });
     } finally {
@@ -58,7 +67,6 @@ export default function TransactionsView() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 p-6">
-      {/* Formulario de Transferencia */}
       <div className="bg-gray-800 border border-gray-700 rounded-xl p-6 shadow-lg">
         <h2 className="text-xl font-bold text-white mb-4">Nueva Transferencia</h2>
 
@@ -74,14 +82,13 @@ export default function TransactionsView() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">Cuenta Origen</label>
-              <select 
+              <input 
+                type="text"
                 name="fromAccountId"
                 value={formData.fromAccountId} 
-                onChange={handleChange}
-                className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white text-sm"
-              >
-                <option value="A1">Cuenta Principal (A1)</option>
-              </select>
+                readOnly
+                className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-gray-400 text-sm cursor-not-allowed font-mono"
+              />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">Cuenta Destino</label>
@@ -90,8 +97,14 @@ export default function TransactionsView() {
                 value={formData.toAccountId} 
                 onChange={handleChange}
                 className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white text-sm"
+                required
               >
-                <option value="A2">Mercado Libre (A2)</option>
+                <option value="">Selecciona un destinatario</option>
+                {destAccounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.owner} ({acc.id.substring(0, 8)}...)
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -120,7 +133,6 @@ export default function TransactionsView() {
         </form>
       </div>
 
-      {/* Tabla del Historial de Movimientos */}
       <div className="bg-gray-800 border border-gray-700 rounded-xl p-6 shadow-lg">
         <h2 className="text-xl font-bold text-white mb-4">Historial de Movimientos</h2>
         <div className="overflow-x-auto">

@@ -27,7 +27,7 @@ function getAuthHeaders() {
   const token = localStorage.getItem('jwt_token');
   return {
     'Content-Type': 'application/json',
-    'Authorization': token ? `Bearer ${token}` : ''
+    'Authorization': token ? `Bearer ${token}` : '',
   };
 }
 
@@ -139,3 +139,20 @@ export async function deleteProfile() {
 
   return await response.json();
 }
+// En src/services/api.js
+export const getAvailableAccounts = async () => {
+  const token = localStorage.getItem('token');
+  const response = await fetch('http://localhost:8082/accounts', {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error('No se pudieron cargar las cuentas disponibles');
+  }
+
+  return response.json();
+};
