@@ -139,15 +139,11 @@ export async function deleteProfile() {
 
   return await response.json();
 }
-// En src/services/api.js
+
 export const getAvailableAccounts = async () => {
-  const token = localStorage.getItem('token');
-  const response = await fetch('http://localhost:8082/accounts', {
+  const response = await fetch(`${API_URL}/accounts`, {
     method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    }
+    headers: getAuthHeaders(), // Usa el helper de autenticación global de tu api.js
   });
 
   if (!response.ok) {
