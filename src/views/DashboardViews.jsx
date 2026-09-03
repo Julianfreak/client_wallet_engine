@@ -18,7 +18,7 @@ export default function DashboardView() {
           ? dashboardData.accounts[0] 
           : null;
 
-        const currentBalance = primaryAccount ? primaryAccount.Balance : 0.00;
+        const currentBalance = primaryAccount ? Number(primaryAccount.balance || 0) : 0.00;
 
         // 2. Actualizamos los estados
         setBalance(currentBalance);
