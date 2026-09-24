@@ -13,27 +13,43 @@ export default function TransactionsView() {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
-  const loadInitialData = async () => {
-    try {
-      const dashboard = await getDashboardData();
-      if (dashboard && dashboard.accounts && dashboard.accounts.length > 0) {
-        setFormData(prev => ({ ...prev, fromAccountId: dashboard.accounts[0].id }));
-      }
-
-      const [txs, accounts] = await Promise.all([
-        getTransactions(),
-        getAvailableAccounts()
-      ]);
-
-      setTransactions(txs || []);
-      setDestAccounts(accounts || []);
-    } catch (err) {
-      console.error("Error al cargar datos iniciales:", err.message);
-    }
-  };
-
   useEffect(() => {
-    loadInitialData();
+    async function loadData() {
+      setLoading(true);
+      try {
+        // 1. Cargamos el dashboard para obtener la cuenta de origen del usuario actual
+        const dashboardData = await getDashboardData();
+        let userAccountId = '';
+
+        if (dashboardData && dashboardData.accounts && dashboardData.accounts.length > 0) {
+          userAccountId = dashboardData.accounts[0].id;
+          setFormData(prev => ({
+            ...prev,
+            fromAccountId: userAccountId 
+          }));
+        }
+
+        // 2. Cargamos en paralelo las transacciones y todas las cuentas disponibles
+        const [txs, accounts] = await Promise.all([
+          getTransactions(),
+          getAvailableAccounts()
+        ]);
+
+        setTransactions(Array.isArray(txs) ? txs : []);
+
+        // 3. Opcional: Filtramos las cuentas destino para excluir la cuenta propia del usuario
+        const validDestinations = (accounts || []).filter(acc => acc.id !== userAccountId);
+        setDestAccounts(validDestinations);
+
+      } catch (err) {
+        console.error("Error al cargar los datos iniciales:", err);
+        setFeedback({ type: 'error', message: 'No se pudo sincronizar la información del usuario.' });
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadData();
   }, []);
 
   const handleChange = (e) => {
