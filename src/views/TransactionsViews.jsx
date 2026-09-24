@@ -17,19 +17,21 @@ export default function TransactionsView() {
     async function loadData() {
       setLoading(true);
       try {
-        // 1. Cargamos el dashboard para obtener la cuenta de origen del usuario actual
+        // 1. Obtenemos el dashboard para extraer la cuenta del usuario actual
         const dashboardData = await getDashboardData();
         let userAccountId = '';
 
         if (dashboardData && dashboardData.accounts && dashboardData.accounts.length > 0) {
-          userAccountId = dashboardData.accounts[0].id;
+          const primaryAccount = dashboardData.accounts[0];
+          userAccountId = primaryAccount.id || primaryAccount.ID || '';
+
           setFormData(prev => ({
             ...prev,
             fromAccountId: userAccountId 
           }));
         }
 
-        // 2. Cargamos en paralelo las transacciones y todas las cuentas disponibles
+        // 2. Cargamos transacciones y cuentas destino en paralelo
         const [txs, accounts] = await Promise.all([
           getTransactions(),
           getAvailableAccounts()
@@ -37,8 +39,12 @@ export default function TransactionsView() {
 
         setTransactions(Array.isArray(txs) ? txs : []);
 
-        // 3. Opcional: Filtramos las cuentas destino para excluir la cuenta propia del usuario
-        const validDestinations = (accounts || []).filter(acc => acc.id !== userAccountId);
+        // 3. Filtramos las cuentas destino excluyendo estrictamente la cuenta del usuario actual
+        const validDestinations = (accounts || []).filter(acc => {
+          const accId = acc.id || acc.ID;
+          return accId !== userAccountId;
+        });
+
         setDestAccounts(validDestinations);
 
       } catch (err) {
@@ -60,6 +66,12 @@ export default function TransactionsView() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFeedback({ type: '', message: '' });
+
+    if (!formData.fromAccountId) {
+      setFeedback({ type: 'error', message: 'No se ha detectado la cuenta de origen del usuario.' });
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -97,7 +109,7 @@ export default function TransactionsView() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">Cuenta Origen</label>
+              <label className="block text-sm font-medium text-gray-300 mb-1">Cuenta Origen (Tu Cuenta)</label>
               <input 
                 type="text"
                 name="fromAccountId"
@@ -116,11 +128,15 @@ export default function TransactionsView() {
                 required
               >
                 <option value="">Selecciona un destinatario</option>
-                {destAccounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.owner} ({acc.id.substring(0, 8)}...)
-                  </option>
-                ))}
+                {destAccounts.map((acc) => {
+                  const id = acc.id || acc.ID;
+                  const owner = acc.owner || acc.Owner;
+                  return (
+                    <option key={id} value={id}>
+                      {owner} ({id})
+                    </option>
+                  );
+                })}
               </select>
             </div>
           </div>
@@ -141,7 +157,7 @@ export default function TransactionsView() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !formData.fromAccountId}
             className="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50"
           >
             {loading ? 'Procesando...' : 'Confirmar Transferencia'}

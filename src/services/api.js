@@ -50,19 +50,20 @@ export const registerUser = async (userData) => {
 
 // Función para registrar una nueva transacción
 export async function createTransaction(transactionData) {
+  const fromId = transactionData.from_account_id || transactionData.fromAccountId;
+  const toId = transactionData.to_account_id || transactionData.toAccountId;
   const response = await fetch(`${API_URL}/transactions`, {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify({
-      from_account_id: transactionData.fromAccountId,
-      to_account_id: transactionData.toAccountId || "A2",
+      from_account_id: fromId,
+      to_account_id: toId || "A2",
       amount: Number(transactionData.amount)
     }),
   });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    // Nota: Tu backend responde con la propiedad "error", no "message"
     throw new Error(errorData.error || 'Error al procesar la transacción');
   }
 
