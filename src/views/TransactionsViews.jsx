@@ -48,8 +48,8 @@ export default function TransactionsView() {
 
     try {
       await createTransaction({
-        fromAccountId: formData.fromAccountId,
-        toAccountId: formData.toAccountId,
+        from_account_id: formData.fromAccountId,
+        to_account_id: formData.toAccountId,
         amount: parseFloat(formData.amount)
       });
 
