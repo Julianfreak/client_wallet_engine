@@ -12,6 +12,10 @@ RUN npm ci
 # Copiar el resto del código fuente
 COPY . .
 
+# Vite incorpora esta URL en los archivos compilados; configurar al construir la imagen.
+ARG VITE_API_URL=http://localhost:8082
+ENV VITE_API_URL=$VITE_API_URL
+
 # Compilar para producción (genera la carpeta 'dist')
 RUN npm run build
 

@@ -30,6 +30,24 @@ Interfaz de usuario moderna desarrollada para la gestión de la billetera digita
 
 ---
 
+## Configuración de la API
+
+La URL base de Wallet-engine se configura con `VITE_API_URL`. En desarrollo, la aplicación usa `http://localhost:8082` si no se define. Para cambiarla, crea un archivo `.env.local` en la raíz:
+
+```env
+VITE_API_URL=http://localhost:8082
+```
+
+En Docker, la URL se incorpora durante la compilación; pásala como argumento de build para el entorno de despliegue:
+
+```sh
+docker build --build-arg VITE_API_URL=https://api.ejemplo.com -t client-wallet-engine .
+```
+
+El cliente conserva el JWT en `localStorage` para mantener la sesión al recargar la página. El backend debe validar el token en cada endpoint protegido.
+
+---
+
 ## 📂 Estructura del Proyecto
 
 ```text

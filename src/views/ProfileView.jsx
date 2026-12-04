@@ -1,27 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { deleteProfile, getProfile, updateProfile } from '../services/api';
 
-export default function ProfileView() {
+export default function ProfileView({ onAccountDeleted }) {
   const [email, setEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  // Usamos 'jwt_token' que es la clave correcta donde se guarda al hacer login
-  const token = localStorage.getItem('jwt_token');
-
   useEffect(() => {
-    fetch('http://localhost:8082/profile', {
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
-    })
-      .then(res => res.json())
-      .then(data => {
+    getProfile()
+      .then((data) => {
         if (data.email) setEmail(data.email);
       })
-      .catch(err => console.error("Error al cargar perfil:", err));
-  }, [token]);
+      .catch((err) => setError(err.message));
+  }, []);
 
   const handleUpdate = async (e) => {
     e.preventDefault();
@@ -39,25 +32,12 @@ export default function ProfileView() {
         payload.new_password = newPassword;
       }
 
-      const res = await fetch('http://localhost:8082/profile', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
-      });
-      
-      const data = await res.json();
-      if (res.ok) {
-        setMessage('¡Perfil y credenciales actualizados con éxito!');
-        setNewPassword('');
-        setConfirmPassword('');
-      } else {
-        setError(data.error || 'No se pudo actualizar el perfil');
-      }
+      await updateProfile(payload);
+      setMessage('¡Perfil y credenciales actualizados con éxito!');
+      setNewPassword('');
+      setConfirmPassword('');
     } catch (err) {
-      setError('Error de conexión al servidor');
+      setError(err.message);
     }
   };
 
@@ -65,20 +45,10 @@ export default function ProfileView() {
     if (!window.confirm('¿Estás seguro de eliminar tu cuenta? Esta acción no se puede deshacer.')) return;
 
     try {
-      const res = await fetch('http://localhost:8082/profile', {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-      if (res.ok) {
-        localStorage.removeItem('jwt_token');
-        window.location.reload();
-      } else {
-        alert('Error al eliminar la cuenta');
-      }
+      await deleteProfile();
+      onAccountDeleted();
     } catch (err) {
-      alert('Error de red al eliminar');
+      setError(err.message);
     }
   };
 

@@ -1,8 +1,31 @@
-// Configuración base para la comunicación con la API de Go (wallet-engine)
-const API_URL = 'http://localhost:8082';
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8082').replace(/\/+$/, '');
+const AUTH_TOKEN_KEY = 'jwt_token';
+
+function getUrl(path) {
+  return `${API_URL}/${path.replace(/^\/+/, '')}`;
+}
+
+async function apiFetch(path, options) {
+  const response = await fetch(getUrl(path), options);
+  if (response.status === 401) {
+    clearSession();
+    window.dispatchEvent(new Event('wallet:session-expired'));
+  }
+  return response;
+}
+
+export function hasSession() {
+  return Boolean(localStorage.getItem(AUTH_TOKEN_KEY));
+}
+
+export function clearSession() {
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem('token');
+}
 
 export async function loginUser(credentials) {
-  const response = await fetch(`${API_URL}/login`, {
+  clearSession();
+  const response = await apiFetch('/login', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -16,23 +39,24 @@ export async function loginUser(credentials) {
   }
 
   const data = await response.json();
-  if (data.token) {
-    localStorage.setItem('jwt_token', data.token);
+  if (typeof data.token !== 'string' || !data.token) {
+    throw new Error('La API no devolvió un token de sesión válido');
   }
+
+  localStorage.setItem(AUTH_TOKEN_KEY, data.token);
   return data;
 }
 
 // Función auxiliar para obtener el header con el token
 function getAuthHeaders() {
-  const token = localStorage.getItem('jwt_token');
-  return {
-    'Content-Type': 'application/json',
-    'Authorization': token ? `Bearer ${token}` : '',
-  };
+  const headers = { 'Content-Type': 'application/json' };
+  const token = localStorage.getItem(AUTH_TOKEN_KEY);
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
 }
 
 export const registerUser = async (userData) => {
-  const response = await fetch(`${API_URL}/register`, {
+  const response = await apiFetch('/register', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -52,7 +76,7 @@ export const registerUser = async (userData) => {
 export async function createTransaction(transactionData) {
   const fromId = transactionData.from_account_id || transactionData.fromAccountId;
   const toId = transactionData.to_account_id || transactionData.toAccountId;
-  const response = await fetch(`${API_URL}/transactions`, {
+  const response = await apiFetch('/transactions', {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify({
@@ -71,7 +95,7 @@ export async function createTransaction(transactionData) {
 }
 // Obtener el saldo y datos generales del dashboard
 export async function getDashboardData() {
-  const response = await fetch(`${API_URL}/dashboard`, {
+  const response = await apiFetch('/dashboard', {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -85,7 +109,7 @@ export async function getDashboardData() {
 
 // Obtener el historial de movimientos
 export async function getTransactions() {
-  const response = await fetch(`${API_URL}/transactions`, {
+  const response = await apiFetch('/transactions', {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -99,7 +123,7 @@ export async function getTransactions() {
 
 // Obtener datos del perfil y saldo de cuenta
 export async function getProfile() {
-  const response = await fetch(`${API_URL}/profile`, {
+  const response = await apiFetch('/profile', {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -113,7 +137,7 @@ export async function getProfile() {
 
 // Actualizar datos del usuario (Ej: Correo)
 export async function updateProfile(userData) {
-  const response = await fetch(`${API_URL}/profile`, {
+  const response = await apiFetch('/profile', {
     method: 'PUT',
     headers: getAuthHeaders(),
     body: JSON.stringify(userData),
@@ -129,7 +153,7 @@ export async function updateProfile(userData) {
 
 // Eliminar la cuenta de usuario permanentemente
 export async function deleteProfile() {
-  const response = await fetch(`${API_URL}/profile`, {
+  const response = await apiFetch('/profile', {
     method: 'DELETE',
     headers: getAuthHeaders(),
   });
@@ -142,7 +166,7 @@ export async function deleteProfile() {
 }
 
 export const getAvailableAccounts = async () => {
-  const response = await fetch(`${API_URL}/accounts`, {
+  const response = await apiFetch('/accounts', {
     method: 'GET',
     headers: getAuthHeaders(), // Usa el helper de autenticación global de tu api.js
   });
