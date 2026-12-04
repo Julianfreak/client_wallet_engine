@@ -76,13 +76,18 @@ export const registerUser = async (userData) => {
 export async function createTransaction(transactionData) {
   const fromId = transactionData.from_account_id || transactionData.fromAccountId;
   const toId = transactionData.to_account_id || transactionData.toAccountId;
+  const amount = transactionData.amount_minor_units;
+  if (typeof amount !== 'string' || !/^[1-9]\d{0,18}$/.test(amount) || BigInt(amount) > 9223372036854775807n) {
+    throw new Error('El monto debe expresarse como unidades menores enteras válidas');
+  }
+
   const response = await apiFetch('/transactions', {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify({
       from_account_id: fromId,
-      to_account_id: toId || "A2",
-      amount: Number(transactionData.amount)
+      to_account_id: toId,
+      amount
     }),
   });
 

@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { getDashboardData, getTransactions } from '../services/api';
+import { getDashboardData } from '../services/api';
+import { formatMinorUnits } from '../utils/money';
 
 export default function DashboardView() {
-  const [balance, setBalance] = useState(0.00);
+  const [balance, setBalance] = useState('0');
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -18,7 +19,7 @@ export default function DashboardView() {
           ? dashboardData.accounts[0] 
           : null;
 
-        const currentBalance = primaryAccount ? Number(primaryAccount.balance || 0) : 0.00;
+        const currentBalance = primaryAccount?.balance ?? primaryAccount?.Balance ?? '0';
 
         // 2. Actualizamos los estados
         setBalance(currentBalance);
@@ -53,7 +54,7 @@ export default function DashboardView() {
         <div className="bg-gray-800 border border-gray-700 rounded-xl p-6 shadow-lg">
           <p className="text-sm text-gray-400">Saldo Disponible</p>
           <p className="text-3xl font-extrabold text-white mt-2">
-            ${Number(balance).toLocaleString('es-CO', { minimumFractionDigits: 2 })} COP
+            {formatMinorUnits(balance)}
           </p>
         </div>
       </div>
@@ -80,17 +81,17 @@ export default function DashboardView() {
                   // Manejo seguro de propiedades por si vienen en minúscula o mayúscula desde Go
                   const txType = tx.type || tx.Type || 'transfer';
                   const txDesc = tx.description || tx.Description || 'Sin descripción';
-                  const txAmount = Number(tx.amount ?? tx.Amount ?? 0);
-                  const txDate = tx.created_at || tx.CreatedAt || Date.now();
+                  const txAmount = tx.amount ?? tx.Amount ?? '0';
+                  const txDate = tx.created_at || tx.CreatedAt;
 
                   return (
                     <tr key={index} className="border-b border-gray-700/50 hover:bg-gray-700/20">
                       <td className="py-3 px-4 font-medium text-white capitalize">{txType}</td>
                       <td className="py-3 px-4">{txDesc}</td>
                       <td className={`py-3 px-4 font-semibold ${txType === 'deposit' ? 'text-green-400' : 'text-red-400'}`}>
-                        {txType === 'deposit' ? '+' : '-'}${txAmount.toLocaleString('es-CO', { minimumFractionDigits: 2 })}
+                        {txType === 'deposit' ? '+' : '-'}{formatMinorUnits(txAmount)}
                       </td>
-                      <td className="py-3 px-4 text-gray-400">{new Date(txDate).toLocaleDateString()}</td>
+                      <td className="py-3 px-4 text-gray-400">{txDate ? new Date(txDate).toLocaleDateString() : '—'}</td>
                     </tr>
                   );
                 })}

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createTransaction, getTransactions, getDashboardData, getAvailableAccounts } from '../services/api';
+import { formatMinorUnits, parseAmountToMinorUnits } from '../utils/money';
 
 export default function TransactionsView() {
   const [formData, setFormData] = useState({
@@ -67,6 +68,12 @@ export default function TransactionsView() {
     e.preventDefault();
     setFeedback({ type: '', message: '' });
 
+    const amountMinorUnits = parseAmountToMinorUnits(formData.amount);
+    if (!amountMinorUnits) {
+      setFeedback({ type: 'error', message: 'Ingresa un monto positivo con máximo dos decimales.' });
+      return;
+    }
+
     if (!formData.fromAccountId) {
       setFeedback({ type: 'error', message: 'No se ha detectado la cuenta de origen del usuario.' });
       return;
@@ -78,7 +85,7 @@ export default function TransactionsView() {
       await createTransaction({
         from_account_id: formData.fromAccountId,
         to_account_id: formData.toAccountId,
-        amount: parseFloat(formData.amount)
+        amount_minor_units: amountMinorUnits
       });
 
       setFeedback({ type: 'success', message: '¡Transferencia procesada con éxito!' });
@@ -144,10 +151,11 @@ export default function TransactionsView() {
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-1">Monto (COP)</label>
             <input
-              type="number"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
+              maxLength={20}
               name="amount"
-              placeholder="0.00"
+              placeholder="0,00"
               value={formData.amount}
               onChange={handleChange}
               className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white text-sm"
@@ -183,7 +191,7 @@ export default function TransactionsView() {
                   <tr key={index} className="hover:bg-gray-750">
                     <td className="p-3 font-mono text-white">{tx.from_account_id || tx.FromAccountID}</td>
                     <td className="p-3 font-mono text-white">{tx.to_account_id || tx.ToAccountID}</td>
-                    <td className="p-3 text-green-400 font-semibold">${tx.amount || tx.Amount}</td>
+                    <td className="p-3 text-green-400 font-semibold">{formatMinorUnits(tx.amount ?? tx.Amount ?? '0')}</td>
                     <td className="p-3 text-gray-400">{tx.created_at || tx.CreatedAt || 'Reciente'}</td>
                   </tr>
                 ))

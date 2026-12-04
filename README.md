@@ -46,6 +46,8 @@ docker build --build-arg VITE_API_URL=https://api.ejemplo.com -t client-wallet-e
 
 El cliente conserva el JWT en `localStorage` para mantener la sesión al recargar la página. El backend debe validar el token en cada endpoint protegido.
 
+Los importes de `balance` y `amount` que intercambian cliente y backend son cadenas de enteros en centavos de COP; por ejemplo, `"1250"` representa COP 12,50. El formulario acepta pesos con hasta dos decimales y convierte el valor sin usar aritmética de punto flotante.
+
 ---
 
 ## 📂 Estructura del Proyecto
