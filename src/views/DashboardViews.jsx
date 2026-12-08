@@ -7,12 +7,19 @@ export default function DashboardView() {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
+    let isCurrent = true;
+
     async function loadData() {
+      setLoading(true);
+      setError('');
+
       try {
         // Obtenemos los datos del dashboard (que ya traen 'accounts' y 'transactions')
         const dashboardData = await getDashboardData();
+        if (!isCurrent) return;
 
         // 1. Extraemos la primera cuenta del arreglo para sacar su Balance real
         const primaryAccount = dashboardData.accounts && dashboardData.accounts.length > 0 
@@ -24,30 +31,44 @@ export default function DashboardView() {
         // 2. Actualizamos los estados
         setBalance(currentBalance);
         setTransactions(Array.isArray(dashboardData.transactions) ? dashboardData.transactions : []);
-      } catch (err) {
-        console.error("Error:", err);
-        setError('Error al sincronizar los datos de la cuenta.');
+      } catch {
+        if (isCurrent) setError('No se pudo cargar la información de tu cuenta. Inténtalo de nuevo.');
       } finally {
-        setLoading(false); // Esto quita el estado de "Cargando..."
+        if (isCurrent) setLoading(false);
       }
     }
 
     loadData();
-  }, []);
+    return () => {
+      isCurrent = false;
+    };
+  }, [retryCount]);
 
   if (loading) {
-    return <div className="text-gray-400 text-center py-10">Cargando información financiera...</div>;
+    return <div role="status" aria-live="polite" className="text-gray-400 text-center py-10">Cargando información financiera...</div>;
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <h2 className="text-2xl font-bold text-white">Resumen de Cuenta</h2>
+        <div role="alert" className="rounded-lg border border-red-500 bg-red-500/10 p-4 text-sm text-red-300">
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={() => setRetryCount((count) => count + 1)}
+            className="mt-3 rounded-md border border-red-400/50 px-3 py-2 font-medium text-white transition-colors hover:bg-red-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300"
+          >
+            Reintentar
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-bold text-white">Resumen de Cuenta</h2>
-
-      {error && (
-        <div className="bg-red-500/10 border border-red-500 p-3 rounded-lg text-sm text-red-400">
-          {error}
-        </div>
-      )}
 
       {/* Tarjeta de Saldo */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
