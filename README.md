@@ -44,6 +44,12 @@ En Docker, la URL se incorpora durante la compilación; pásala como argumento d
 docker build --build-arg VITE_API_URL=https://api.ejemplo.com -t client-wallet-engine .
 ```
 
+## CI/CD con GitHub Actions
+
+El workflow `.github/workflows/ci-cd.yml` ejecuta `npm ci`, lint, pruebas, compilación y una construcción de la imagen Docker (sin publicarla) en cada push y pull request; también puede ejecutarse manualmente. Después de validar, publica la imagen Docker en GitHub Container Registry (GHCR) al actualizar `master` o al crear una etiqueta `v*`. La rama `master` publica `latest` y un tag SHA; las etiquetas de versión publican la etiqueta correspondiente y el SHA.
+
+La URL de la API para la imagen publicada usa `http://localhost:8082` por defecto. Configura la variable de repositorio `VITE_API_URL` en **Settings → Secrets and variables → Actions → Variables** para reemplazarla. El primer push crea el paquete del contenedor vinculado al repositorio; su visibilidad y acceso se administran desde la configuración del paquete en GitHub.
+
 El cliente conserva el JWT en `localStorage` para mantener la sesión al recargar la página. El backend debe validar el token en cada endpoint protegido.
 
 Los importes de `balance` y `amount` que intercambian cliente y backend son cadenas de enteros en centavos de COP; por ejemplo, `"1250"` representa COP 12,50. El formulario acepta pesos con hasta dos decimales y convierte el valor sin usar aritmética de punto flotante.
